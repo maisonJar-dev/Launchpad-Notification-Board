@@ -1,0 +1,52 @@
+# Copy to config.toml (next to this file, or ~/.lpboard/config.toml) and edit.
+# Anything left out uses the built-in default (see lpboard/config.py).
+
+[device]
+port = ""          # blank = auto-detect the Launchpad Mini MK3
+brightness = 0.8   # 0..1
+
+[takeover]
+seconds = 2.0          # how long a new notification's icon fills the grid
+extend_seconds = 0.2   # extra time when the same app sends another one
+
+[counter]
+columns = [1, 3]       # quadrant columns for the tens and ones digits
+
+[manage]
+pinned = ["claude"]
+snooze_minutes = 30
+hold_dismiss_seconds = 0.6
+hold_clear_seconds = 2.0
+
+# Idle page, bottom-right quadrant, in order: top-left, top-right, bottom-left, bottom-right.
+# target: a URL, a URI such as "spotify:", or a command as a list, e.g. ["code"].
+[[launchers]]
+name = "github"
+target = "https://github.com/YOUR-USERNAME"
+color = "#e0e0e0"
+
+[[launchers]]
+name = "linkedin"
+target = "https://www.linkedin.com/feed/"
+color = "#0a66c2"
+
+[[launchers]]
+name = "spotify"
+target = "spotify:"
+color = "#1ed760"
+
+[[launchers]]
+name = "claude"
+target = "https://claude.ai/"
+color = "#ff5a00"
+
+# Override or add an app. icon = a built-in name (gmail, slack, discord, github,
+# linkedin, spotify, claude, calendar, teams, bell) or a path to a PNG.
+# [apps.whatsapp]
+# color = "#25d366"
+# icon = "C:/icons/whatsapp.png"
+# open = "https://web.whatsapp.com/"
+
+[sources]
+linux_dbus = true
+ignore_apps = []

@@ -14,7 +14,7 @@ The down arrow glows amber when you have unread notifications and pulses if any 
 |---|---|
 | Rows 1–4 | Off. When a notification arrives, its app name scrolls through once (burgundy on white), then the rows go dark again; several queue up. Tap here while a name is scrolling to open that notification (its link, else its app; if neither is known it pops up on the desktop again). |
 | Rows 5–8, cols 1–4 | Unread count in binary-coded decimal, all in blue: tens in column 1, ones in column 3, pads worth 1, 2, 4, 8 from the top down. Columns 2 and 4 glow dim white as separators. |
-| Rows 5–8, cols 5–8 | Launchers (2×2 each): GitHub, LinkedIn, Slack, Claude. A launcher's top-right pad turns red while its app has unread notifications. The Claude block spins clockwise while Claude is working and blinks red when it's waiting on you (needs the Claude Code hooks below). |
+| Rows 5–8, cols 5–8 | Launchers (2×2 each): GitHub, LinkedIn, Slack, Claude. A launcher's top-right pad turns red while its app has unread notifications; tapping the launcher marks them read. The Claude block spins clockwise while Claude is working and blinks red when it's waiting on you (needs the Claude Code hooks below). |
 
 When a notification arrives, its app icon fills the 8×8 grid for 2 seconds. Another one from
 the same app blinks the grid and adds 0.2 s; one from a different app switches to that icon.

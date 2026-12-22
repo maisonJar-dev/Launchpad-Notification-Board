@@ -65,6 +65,7 @@ class IdlePage(Page):
         i = block_index(LAUNCHER_BLOCKS, rc)
         if i is not None and i < len(self.launchers):
             ln = self.launchers[i]
+            self.store.mark_all_read(ln.get("name"))  # you're going to look: stop the badge/blink
             self.actions.open_app(ln.get("name"), ln.get("target"))
 
     def render(self, f, now, held):

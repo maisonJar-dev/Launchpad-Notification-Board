@@ -7,6 +7,7 @@ rows 5-8, cols 5-8 launchers (2x2 each)
 from ..colors import OFF, RED, WHITE, blink, hex_rgb, lerp, pulse, scale
 from .common import Page, Ticker, block_index, draw_scroll_text, quad_blocks
 
+TICKER_ROWS = 4  # rows 1-4
 LAUNCHER_BLOCKS = quad_blocks(5, 5)
 
 SPINNER_STEP = 0.35  # seconds per pad
@@ -43,27 +44,34 @@ def draw_counter(f, count, top, left, columns, now):
 
 
 class IdlePage(Page):
-    def __init__(self, cfg, store, styles, claude, open_target):
+    def __init__(self, cfg, store, styles, actions, claude):
         self.counter_cols = cfg["counter"]["columns"]
         self.store = store
         self.styles = styles
+        self.actions = actions  # NotificationActions
         self.claude = claude  # ClaudeActivity: is a session working?
-        self.open_target = open_target
         self.launchers = cfg["launchers"][:4]
         self.ticker = Ticker(width=8)
+        self.scrolling = None  # notification whose name is scrolling right now
 
     def on_notification(self, n, now):
-        self.ticker.push(self.styles.label(n.app))
+        self.ticker.push(self.styles.label(n.app), n)
 
     def on_release(self, rc, duration):
+        if rc[0] <= TICKER_ROWS:
+            if self.scrolling:  # tap while a name scrolls: open that notification
+                self.actions.open(self.scrolling)
+            return
         i = block_index(LAUNCHER_BLOCKS, rc)
         if i is not None and i < len(self.launchers):
-            self.open_target(self.launchers[i].get("target"))
+            ln = self.launchers[i]
+            self.actions.open_app(ln.get("name"), ln.get("target"))
 
     def render(self, f, now, held):
         showing = self.ticker.current(now)
+        self.scrolling = showing[2] if showing else None
         if showing:  # rows 1-4 stay off otherwise
-            text, t = showing
+            text, t, _ = showing
             draw_scroll_text(f, text, 1, 1, 8, t)
         draw_counter(f, self.store.unread_count(), 5, 1, self.counter_cols, now)
         self._launchers(f, now, held)

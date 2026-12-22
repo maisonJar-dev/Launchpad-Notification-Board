@@ -20,6 +20,7 @@ hold_clear_seconds = 2.0
 
 # Idle page, bottom-right quadrant, in order: top-left, top-right, bottom-left, bottom-right.
 # target: a URL, a URI such as "spotify:", or a command as a list, e.g. ["code"].
+# Tapping first switches to the app's open window/tab, then its installed desktop app (see [apps]).
 [[launchers]]
 name = "github"
 target = "https://github.com/YOUR-USERNAME"
@@ -31,9 +32,9 @@ target = "https://www.linkedin.com/feed/"
 color = "#0a66c2"
 
 [[launchers]]
-name = "spotify"
-target = "spotify:"
-color = "#1ed760"
+name = "slack"
+target = "https://app.slack.com/client"
+color = "#e01e5a"
 
 [[launchers]]
 name = "claude"
@@ -46,7 +47,13 @@ color = "#ff5a00"
 # color = "#25d366"
 # icon = "C:/icons/whatsapp.png"
 # open = "https://web.whatsapp.com/"
+# find = "WhatsApp"      # 1. switch to a window/tab with this in its title (default: the label)
+# app = "whatsapp:"      # 2. else launch the desktop app, if installed
+#                        # 3. else open the "open" link
 
 [sources]
-linux_dbus = true
-ignore_apps = []
+desktop = true   # read Windows Action Center / Linux desktop notifications
+# Defaults (see lpboard/config.py) ignore system apps like Settings and treat chat apps
+# (Slack, Discord, Teams, WhatsApp, ...) as needing a reply. Override either list here:
+# ignore_apps = ["settings", "wireless"]
+# reply_apps = ["slack", "discord"]

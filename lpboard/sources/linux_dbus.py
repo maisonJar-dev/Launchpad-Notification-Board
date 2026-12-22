@@ -71,11 +71,10 @@ def parse_notify(lines):
     }
 
 
-def start(submit, ignore_apps=()):
+def start(submit):
     if not shutil.which("dbus-monitor"):
         log.warning("dbus-monitor not found; Linux notification source disabled")
         return
-    ignore = {a.lower() for a in ignore_apps}
 
     def run():
         proc = subprocess.Popen(
@@ -95,7 +94,7 @@ def start(submit, ignore_apps=()):
             if line.startswith("   int32 "):
                 n = parse_notify(block)
                 block = None
-                if n and n["app"].lower() not in ignore:
+                if n:
                     submit("notify", n)
         log.warning("dbus-monitor exited")
 

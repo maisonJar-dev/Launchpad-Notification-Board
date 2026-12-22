@@ -1,9 +1,10 @@
 """Notification management page (down arrow)."""
-from .. import icons
+from .. import font, icons
 from ..colors import AMBER, BLUE, OFF, RED, WHITE, pulse, scale
 from .common import Page, block_index, draw_icon, draw_scroll_text, quad_blocks
 
 APP_SLOTS = 5  # right column rows 1-5; rows 6/7/8 scroll up / down / to top
+NAME_ROWS = 4  # rows 1-4: the selected app's name
 ACTION_BLOCKS = quad_blocks(5, 5)
 ACT_OPEN, ACT_SNOOZE, ACT_READ, ACT_CLEAR = range(4)
 
@@ -19,13 +20,15 @@ def list_index(rc):
 
 
 class ManagePage(Page):
-    def __init__(self, cfg, store, styles, open_target):
+    def __init__(self, cfg, store, styles, actions):
         self.m = cfg["manage"]
         self.store = store
         self.styles = styles
-        self.open_target = open_target
+        self.actions = actions  # NotificationActions
         self.selected = None
         self.offset = 0
+        self.name_shown = None    # app whose name is scrolling
+        self.name_started = None  # None = (re)start the scroll on the next frame
 
     # ---- state -----------------------------------------------------------
     def _apps(self):
@@ -45,13 +48,16 @@ class ManagePage(Page):
             return
         if not self.selected:
             return
+        if r <= NAME_ROWS:
+            self._replay()
+            return
         j = list_index(rc)
         if j is not None:
             self._notification_pad(j, duration)
             return
         act = block_index(ACTION_BLOCKS, rc)
         if act == ACT_OPEN:
-            self.open_target(self.styles.open_target(self.selected))
+            self.actions.open_app(self.selected)
         elif act == ACT_SNOOZE:
             self.store.toggle_snooze(self.selected, float(self.m["snooze_minutes"]) * 60)
         elif act == ACT_READ:
@@ -68,6 +74,14 @@ class ManagePage(Page):
             self.offset = 0
             self.selected = apps[0] if apps else None
 
+    def _replay(self):
+        """Tap on the name area: restart the scroll and pop the app's top notification
+        back up on the desktop."""
+        self.name_started = None
+        items = self.store.items_for(self.selected)
+        if items:
+            self.actions.replay(items[0])
+
     def _notification_pad(self, j, duration):
         items = self.store.items_for(self.selected)
         if j >= len(items):
@@ -76,8 +90,7 @@ class ManagePage(Page):
         if duration >= float(self.m["hold_dismiss_seconds"]):
             self.store.dismiss(n.id)
         else:
-            self.store.mark_read(n.id)
-            self.open_target(n.url or self.styles.open_target(n.app))
+            self.actions.open(n)
 
     def tick(self, now, held, fired):
         if not self.selected:
@@ -96,9 +109,17 @@ class ManagePage(Page):
             draw_icon(f, icons.ICONS["check"], 1, 1)
             return
         app = self.selected
-        draw_scroll_text(f, self.styles.label(app), 1, 1, 8, now)  # top half
+        self._name(f, now, app)
         self._notifications(f, now, held, app)
         self._actions(f, now, held, app)
+
+    def _name(self, f, now, app):
+        """Scroll the app's name across the top half. A new selection or a tap on the area
+        restarts it with the first letter entering at the right edge (no blank wait)."""
+        if app != self.name_shown or self.name_started is None:
+            self.name_shown = app
+            self.name_started = now - font.enter_seconds()
+        draw_scroll_text(f, self.styles.label(app), 1, 1, 8, now - self.name_started)
 
     def _app_column_leds(self, f, now, apps):
         for slot, app in enumerate(apps[self.offset:self.offset + APP_SLOTS]):

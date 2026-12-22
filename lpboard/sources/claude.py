@@ -1,6 +1,7 @@
 """Claude Code hook payloads -> board state.
 
 UserPromptSubmit     -> session is working (spinner); clears its "your turn" notification
+                        and any desktop notifications from the Claude app
 Stop / Notification  -> session stopped working; "your turn" notification that needs a reply
 SessionEnd           -> forget the session
 """
@@ -30,6 +31,9 @@ class ClaudeActivity:
         key = session_key(data)
         if event == "UserPromptSubmit":
             self.store.remove_key(key)
+            # You've replied, so the Claude app's own desktop notifications are stale too.
+            # Other sessions' "your turn" notifications (keys "claude:...") stay.
+            self.store.remove_if(lambda n: n.app == "claude" and not (n.key or "").startswith("claude:"))
             self.working.add(key)
         elif event in ("Stop", "Notification"):
             self.working.discard(key)

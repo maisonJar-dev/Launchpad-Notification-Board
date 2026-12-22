@@ -97,11 +97,15 @@ class Store:
             self.dirty = True
         return n
 
-    def remove_key(self, key: str):
+    def remove_if(self, pred):
+        """Remove every notification for which pred(n) is true."""
         with self.lock:
-            for old in [o for o in self.items.values() if o.key == key]:
-                del self.items[old.id]
+            for nid in [i for i, n in self.items.items() if pred(n)]:
+                del self.items[nid]
                 self.dirty = True
+
+    def remove_key(self, key: str):
+        self.remove_if(lambda n: n.key == key)
 
     def mark_read(self, nid: str):
         with self.lock:
@@ -125,10 +129,7 @@ class Store:
             self.dirty = True
 
     def clear_app(self, app: str):
-        with self.lock:
-            for nid in [i for i, n in self.items.items() if n.app == app]:
-                del self.items[nid]
-            self.dirty = True
+        self.remove_if(lambda n: n.app == app)
 
     def clear_all(self):
         with self.lock:

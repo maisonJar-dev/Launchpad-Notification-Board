@@ -29,25 +29,39 @@ DEFAULTS = {
     "launchers": [
         {"name": "github", "target": "https://github.com/", "color": "#e0e0e0"},
         {"name": "linkedin", "target": "https://www.linkedin.com/feed/", "color": "#0a66c2"},
-        {"name": "spotify", "target": "spotify:", "color": "#1ed760"},
+        {"name": "slack", "target": "https://app.slack.com/client", "color": "#e01e5a"},
         {"name": "claude", "target": "https://claude.ai/", "color": CLAUDE_ORANGE},
     ],
-    # Per-app look and what opening one of its notifications does.
+    # Per-app look and what opening the app or one of its notifications does, in order:
+    #   find: switch to a window/tab whose title has this text (string or list; default: label)
+    #   app:  else launch the desktop app via this URI, if it's installed
+    #   open: else open this (usually the web app)
     # icon: a built-in icon name or a path to a PNG (needs Pillow).
     "apps": {
-        "claude": {"color": CLAUDE_ORANGE, "icon": "claude", "open": "https://claude.ai/"},
-        "slack": {"color": "#e01e5a", "icon": "slack", "open": ""},
-        "discord": {"color": "#5865f2", "icon": "discord", "open": ""},
+        "claude": {"color": CLAUDE_ORANGE, "icon": "claude", "app": "claude:", "open": "https://claude.ai/"},
+        "slack": {"color": "#e01e5a", "icon": "slack", "app": "slack:", "open": "https://app.slack.com/client"},
+        "discord": {"color": "#5865f2", "icon": "discord", "app": "discord:", "open": "https://discord.com/channels/@me"},
         "gmail": {"color": "#ea4335", "icon": "gmail", "open": "https://mail.google.com/"},
         "calendar": {"color": "#4285f4", "icon": "calendar", "open": "https://calendar.google.com/"},
         "github": {"color": "#e0e0e0", "icon": "github", "open": "https://github.com/notifications"},
         "linkedin": {"color": "#0a66c2", "icon": "linkedin", "open": "https://www.linkedin.com/notifications/"},
-        "spotify": {"color": "#1ed760", "icon": "spotify", "open": "spotify:"},
-        "teams": {"color": "#6264a7", "icon": "teams", "open": ""},
+        "spotify": {"color": "#1ed760", "icon": "spotify", "app": "spotify:", "open": "https://open.spotify.com/"},
+        "teams": {"color": "#6264a7", "icon": "teams", "app": "msteams:", "open": "https://teams.microsoft.com/"},
     },
     # Map raw app names (e.g. from Linux notifications) to the names above.
-    "aliases": {"microsoft teams": "teams", "google calendar": "calendar", "thunderbird": "gmail"},
-    "sources": {"linux_dbus": True, "ignore_apps": []},
+    "aliases": {
+        "microsoft teams": "teams", "google calendar": "calendar",
+        "thunderbird": "gmail", "notion calendar": "calendar",
+    },
+    "sources": {
+        "desktop": True,  # read the OS's own notifications (Windows Action Center / Linux D-Bus)
+        # Lower-case app names (after aliases) to drop entirely.
+        "ignore_apps": ["settings", "wireless", "date & time settings", "windows security",
+                        "windows update", "microsoft store"],
+        # Messages from these apps count as needing a reply.
+        "reply_apps": ["slack", "discord", "teams", "whatsapp", "messenger", "signal",
+                       "telegram", "claude"],
+    },
 }
 
 

@@ -41,25 +41,60 @@ def draw_scroll_text(f, text, top, left, width, t, fg=SCROLL_FG, bg=SCROLL_BG):
 
 
 class Ticker:
-    """Queue of texts, each scrolled through once (one pass) and then dropped."""
+    """Queue of (text, item) pairs, each text scrolled through once and then dropped.
+    A text already queued or showing isn't repeated; its item is updated to the newest."""
 
     def __init__(self, width):
         self.width = width
-        self.queue = []
-        self.text = None
+        self.queue = []  # [text, item] pairs
+        self.showing = None  # [text, item]
         self.started = 0.0
 
-    def push(self, text):
-        if text != self.text and text not in self.queue:
-            self.queue.append(text)
+    def push(self, text, item=None):
+        for entry in ([self.showing] if self.showing else []) + self.queue:
+            if entry[0] == text:
+                entry[1] = item
+                return
+        self.queue.append([text, item])
 
     def current(self, now):
-        """(text, seconds into its pass) or None when there's nothing to show."""
-        if self.text and now - self.started >= font.pass_seconds(self.text, self.width):
-            self.text = None
-        if self.text is None and self.queue:
-            self.text, self.started = self.queue.pop(0), now
-        return (self.text, now - self.started) if self.text else None
+        """(text, seconds into its pass, item), or None when there's nothing to show."""
+        if self.showing and now - self.started >= font.pass_seconds(self.showing[0], self.width):
+            self.showing = None
+        if self.showing is None and self.queue:
+            self.showing, self.started = self.queue.pop(0), now
+        if not self.showing:
+            return None
+        text, item = self.showing
+        return text, now - self.started, item
+
+
+class NotificationActions:
+    """What pressing a notification does, shared by every page."""
+
+    def __init__(self, store, styles, open_target, show_popup):
+        self.store = store
+        self.styles = styles
+        self.open_target = open_target
+        self.show_popup = show_popup  # show_popup(title, body): a desktop notification
+
+    def replay(self, n):
+        """Pop the notification up on the desktop again."""
+        self.show_popup(n.title or self.styles.label(n.app), n.body)
+
+    def open(self, n):
+        """Open its link, else its app; if neither is known, replay it. Marks it read."""
+        self.store.mark_read(n.id)
+        if n.url or self.styles.open_target(n.app) or self.styles.app_uri(n.app):
+            self.open_app(n.app, n.url)
+        else:
+            self.replay(n)
+
+    def open_app(self, app, target=None):
+        """Switch to the app's open window/tab, else launch its desktop app, else open
+        `target` (default: the app's `open`)."""
+        self.open_target(target or self.styles.open_target(app),
+                         self.styles.find(app), self.styles.app_uri(app))
 
 
 class AppStyles:
@@ -82,6 +117,16 @@ class AppStyles:
 
     def open_target(self, app):
         return self.cfg(app).get("open")
+
+    def app_uri(self, app):
+        """URI that launches the desktop app (e.g. 'discord:'), used when it's installed."""
+        return self.cfg(app).get("app")
+
+    def find(self, app):
+        """Window/tab titles to switch to instead of opening anew: config `find`
+        (a string or list), else the display name."""
+        f = self.cfg(app).get("find") or self.label(app)
+        return [f] if isinstance(f, str) else list(f)
 
     def icon(self, app):
         if app not in self._icons:

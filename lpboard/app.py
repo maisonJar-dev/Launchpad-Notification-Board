@@ -4,7 +4,7 @@ import queue
 import sys
 import time
 
-from . import server
+from . import server, toast
 from .board import Board
 from .colors import OFF, lerp, scale
 from .config import STATE_DIR
@@ -46,7 +46,7 @@ class App:
         self.store.load()
         self.events = queue.Queue()
         self.claude = ClaudeActivity(self.store, lambda n: self.board.on_arrival(n))
-        self.board = Board(cfg, self.store, self.claude, open_target)
+        self.board = Board(cfg, self.store, self.claude, open_target, toast.show)
         self.lp = Launchpad(lambda r, c, down: self.submit("button", (r, c, down)), cfg["device"]["port"])
         self.brightness = float(cfg["device"]["brightness"])
         self.shown = {}
@@ -62,13 +62,23 @@ class App:
     def add(self, n: Notification):
         self.board.on_arrival(self.store.add(n))
 
+    def notify(self, payload):
+        """Shared rules for every source: aliases, ignored apps, apps whose messages need replies."""
+        src = self.cfg["sources"]
+        app = self.app_name(payload.get("app"))
+        if app in src["ignore_apps"] or toast.is_own(payload.get("title", ""), payload.get("body", "")):
+            return
+        n = Notification.from_payload(app, payload)
+        n.needs_reply = n.needs_reply or app in src["reply_apps"]
+        self.add(n)
+
     # ---- event handling ------------------------------------------------------
     def handle(self, kind, payload, now):
         if kind == "button":
             r, c, down = payload
             (self.board.press if down else self.board.release)((r, c), now)
         elif kind == "notify":
-            self.add(Notification.from_payload(self.app_name(payload.get("app")), payload))
+            self.notify(payload)
         elif kind == "claude":
             self.claude.handle(payload)
         elif kind == "clear":
@@ -101,14 +111,21 @@ class App:
 
     # ---- loop ------------------------------------------------------------------
     def start_sources(self):
-        if sys.platform.startswith("linux") and self.cfg["sources"].get("linux_dbus", True):
+        """The desktop's own notifications, where the platform has a source for them."""
+        if not self.cfg["sources"]["desktop"]:
+            return
+        if sys.platform == "win32":
+            from .sources import windows_toast
+            windows_toast.start(self.submit)
+        elif sys.platform.startswith("linux"):
             from .sources import linux_dbus
-            linux_dbus.start(self.submit, self.cfg["sources"].get("ignore_apps", []))
+            linux_dbus.start(self.submit)
 
     def run(self):
         srv = server.start(self.cfg["server"]["host"], int(self.cfg["server"]["port"]),
                            self.submit, self.store.snapshot)
         self.start_sources()
+        toast.setup()
         frame_time = 1.0 / int(self.cfg["device"]["fps"])
         device_check, save = Every(2.0), Every(5.0)
         log.info("Running. Ctrl+C to quit.")

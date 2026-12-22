@@ -68,6 +68,12 @@ def scroll_window(text: str, width: int, t: float):
     return [strip[(offset + i) % len(strip)] for i in range(width)]
 
 
+def enter_seconds() -> float:
+    """Time into a pass at which the text's first column is at the right edge
+    (one step in, since each pass opens with the area blank)."""
+    return 1 / SCROLL_SPEED
+
+
 def pass_seconds(text: str, width: int) -> float:
     """How long one full pass takes (blank -> text enters -> text has left)."""
     return len(_strip(text, width)) / SCROLL_SPEED

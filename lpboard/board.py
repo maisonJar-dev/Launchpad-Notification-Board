@@ -8,7 +8,7 @@ import time
 from . import grid
 from .colors import AMBER, WHITE, pulse, scale
 from .pages import AppStyles, IdlePage, ManagePage
-from .pages.common import Frame, draw_icon
+from .pages.common import Frame, NotificationActions, draw_icon
 from .store import Notification, Store
 
 PAGE_BUTTONS = {(0, 1): "idle", (0, 2): "manage"}  # up arrow, down arrow
@@ -42,12 +42,13 @@ class Takeover:
 
 
 class Board:
-    def __init__(self, cfg: dict, store: Store, claude, open_target):
+    def __init__(self, cfg: dict, store: Store, claude, open_target, show_popup):
         self.store = store
         self.styles = AppStyles(cfg["apps"])
+        actions = NotificationActions(store, self.styles, open_target, show_popup)
         self.pages = {
-            "idle": IdlePage(cfg, store, self.styles, claude, open_target),
-            "manage": ManagePage(cfg, store, self.styles, open_target),
+            "idle": IdlePage(cfg, store, self.styles, actions, claude),
+            "manage": ManagePage(cfg, store, self.styles, actions),
         }
         self.page = "idle"
         t = cfg["takeover"]
